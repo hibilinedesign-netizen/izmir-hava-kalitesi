@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soluduğumuz Havayı Tanıyalım | İzmir Hava Kalitesi Farkındalık Uygulaması</title>
+  <!-- SheetJS (XLSX) Kütüphanesi -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-alt: #eef3f1;
+      --text: #182623;
+      --text-muted: #526661;
+      --border: #d7e2df;
+      --bornova: #0f766e;
+      --aliaga: #d97706;
+      --kemalpasa: #2563eb;
+      --accent: #0d9488;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 38, 34, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 48px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f3d3e 0%, #0f766e 65%, #115e59 100%);
+      color: #ffffff;
+      padding: 26px 18px 24px;
+      box-shadow: 0 4px 16px rgba(15, 61, 62, 0.18);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: clamp(1.35rem, 3.5vw, 1.9rem);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 0.93rem;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 720px;
+      margin-bottom: 14px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      color: #0f3d3e;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-live:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+
+    .btn-admin-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-admin-toggle:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .btn-admin-toggle.unlocked {
+      background: #fef3c7;
+      color: #78350f;
+      border-color: #f59e0b;
+    }
+
+    .period-pill {
+      font-size: 0.8rem;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: #e6fffa;
+    }
+
+    /* Admin Login & Upload Drawers */
+    .admin-panel {
+      display: none;
+      background: #ffffff;
+      border: 2px solid var(--bornova);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-top: 16px;
+      box-shadow: 0 8px 28px rgba(15, 61, 62, 0.12);
+    }
+    .admin-panel.open {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .admin-header h2 {
+      font-size: 1.05rem;
+      color: #0f3d3e;
+    }
+    .admin-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .login-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      max-width: 480px;
+    }
+    .pw-input-wrap {
+      position: relative;
+      flex: 1 1 220px;
+    }
+    .pw-input-wrap input {
+      width: 100%;
+      padding: 9px 38px 9px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .pw-input-wrap input:focus {
+      outline: none;
+      border-color: var(--bornova);
+    }
+    .pw-eye-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+    .login-error {
+      margin-top: 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--danger);
+    }
+
+    .bulk-dropzone {
+      border: 2px dashed #99f6e4;
+      background: #f0fdfa;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .bulk-dropzone:hover, .bulk-dropzone.dragover {
+      border-color: var(--bornova);
+      background: #ccfbf1;
+    }
+    .bulk-dropzone strong {
+      display: block;
+      font-size: 0.92rem;
+      color: #0f3d3e;
+      margin-bottom: 4px;
+    }
+    .bulk-dropzone span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .station-upload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .station-file-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .station-file-box label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .station-file-box input[type="file"] {
+      width: 100%;
+      font-size: 0.78rem;
+    }
+    .file-status {
+      font-size: 0.76rem;
+      margin-top: 5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .file-status.loaded {
+      color: var(--success);
+    }
+
+    .pw-change-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .pw-change-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #0f3d3e;
+      margin-bottom: 8px;
+    }
+    .pw-change-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pw-change-grid input {
+      flex: 1 1 160px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    .upload-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.83rem;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      background: #e2ece9;
+    }
+    .btn-danger-outline {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      font-weight: 600;
+      font-size: 0.83rem;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-danger-outline:hover {
+      background: #fee2e2;
+    }
+    .upload-log {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #0f766e;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 0 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 9px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--bornova);
+      color: #ffffff;
+      border-color: var(--bornova);
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.22);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.22s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Controls Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .control-group {
+      margin-bottom: 14px;
+    }
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-btn {
+      background: var(--surface-alt);
+      border: 1.5px solid transparent;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .choice-btn:hover {
+      background: #e2ece9;
+    }
+    .choice-btn.active {
+      background: #e6fffa;
+      border-color: var(--bornova);
+      color: #0f3d3e;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--bornova);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card.aliaga { border-top-color: var(--aliaga); }
+    .kpi-card.kemalpasa { border-top-color: var(--kemalpasa); }
+
+    .kpi-station {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .kpi-role {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .kpi-unit {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .diff-badge {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .diff-control { background: #e6fffa; color: #0f766e; }
+    .diff-higher { background: #fef2f2; color: #b91c1c; }
+    .diff-lower { background: #eff6ff; color: #1d4ed8; }
+
+    .kpi-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    /* Charts */
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .chart-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg.chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .tooltip-box {
+      background: #182623;
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      min-height: 36px;
+    }
+
+    .insight-box {
+      background: #f0fdfa;
+      border-left: 4px solid var(--bornova);
+      padding: 14px 16px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.9rem;
+    }
+    .insight-box strong { color: #0f3d3e; }
+
+    /* Dictionary & Guide Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .dict-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .dict-tag {
+      display: inline-block;
+      background: var(--surface-alt);
+      color: var(--bornova);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 3px 9px;
+      border-radius: 7px;
+      margin-bottom: 6px;
+    }
+    .dict-card h3 {
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+    .dict-card p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .dict-finding {
+      font-size: 0.83rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: var(--text);
+    }
+
+    /* Quiz & Survey */
+    .quiz-item {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .quiz-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .quiz-q {
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin-bottom: 10px;
+    }
+    .quiz-options {
+      display: grid;
+      gap: 8px;
+    }
+    .quiz-opt {
+      text-align: left;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quiz-opt:hover { background: #e2ece9; }
+    .quiz-opt.correct {
+      background: #dcfce7;
+      border-color: var(--success);
+      color: #14532d;
+      font-weight: 600;
+    }
+    .quiz-opt.wrong {
+      background: #fee2e2;
+      border-color: var(--danger);
+      color: #7f1d1d;
+    }
+    .quiz-feedback {
+      margin-top: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    .survey-row {
+      margin-bottom: 14px;
+    }
+    .survey-row label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+    select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 0.88rem;
+      background: #ffffff;
+    }
+    .btn-primary {
+      background: var(--bornova);
+      color: #ffffff;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #0d5e58; }
+
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 28px;
+      padding: 0 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="badge">Ege Üniversitesi Fen Fakültesi • Sosyal Sorumluluk Projesi</div>
+    <h1>Soluduğumuz Havayı Tanıyalım: İzmir Hava Kalitesi</h1>
+    <p>Kentsel kontrol istasyonu <strong>Bornova (İzmir Eğitim İ.)</strong> verilerinin ağır sanayi bölgesi <strong>Aliağa Bozköy</strong> ve iç havza karakterli <strong>Kemalpaşa</strong> ile karşılaştırmalı analizi.</p>
+    <div class="header-actions">
+      <a class="btn-live" href="https://www.havaizleme.gov.tr" target="_blank" rel="noopener">Canlı Hava İzleme Portalı (Bakanlık) ↗</a>
+      <button class="btn-admin-toggle" id="toggle-admin-btn" type="button">🔒 Yönetici Girişi</button>
+      <span class="period-pill" id="period-badge">Veri Dönemi: 1 – 13 Aralık 2026 (312 Saatlik Ölçüm)</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- ADMIN LOGIN GATE -->
+  <section class="admin-panel" id="admin-login-panel" aria-label="Yönetici Girişi">
+    <div class="admin-header">
+      <div>
+        <h2>🔒 Yönetici Doğrulaması</h2>
+        <p class="admin-desc">Yeni Excel/CSV veri seti yüklemek veya sayfa verilerini güncellemek için proje yöneticisi şifresini girin.</p>
+      </div>
+      <button class="btn-secondary" id="close-login-btn" type="button">Kapat ✕</button>
+    </div>
+
+    <form id="admin-login-form" class="login-row" autocomplete="off">
+      <div class="pw-input-wrap">
+        <input type="password" id="admin-password-input" placeholder="Yönetici şifresini girin..." required />
+        <button type="button" class="pw-eye-btn" id="toggle-pw-vis" title="Şifreyi Göster/Gizle">👁️</button>
+      </div>
+      <button type="submit" class="btn-primary">Giriş Yap</button>
+    </form>
+    <div class="login-error" id="login-error-msg"></div>
+  </section>
+
+  <!-- PROTECTED SHEETJS EXCEL UPLOAD PANEL (Mounted only after password match) -->
+  <section class="admin-panel" id="upload-panel" aria-label="Yönetici Veri Güncelleme Paneli"></section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="compare">1. Karşılaştırma & Grafikler</button>
+    <button class="tab-btn" data-tab="dictionary">2. Kirletici Sözlüğü</button>
+    <button class="tab-btn" data-tab="guide">3. Kampüs Yaşam Rehberi</button>
+    <button class="tab-btn" data-tab="quiz">4. Mini Test & Geri Bildirim</button>
+  </nav>
+
+  <!-- TAB 1: COMPARISON & CHARTS -->
+  <section id="tab-compare" class="tab-panel active">
+    <div class="card">
+      <div class="control-group">
+        <span class="control-label">Karşılaştırma Bölgesi Seçin (Kontrol: Bornova)</span>
+        <div class="pill-row" id="mode-buttons">
+          <button class="choice-btn active" data-mode="all">Üç İstasyon Birlikte</button>
+          <button class="choice-btn" data-mode="aliaga">Bornova vs. Aliağa Bozköy</button>
+          <button class="choice-btn" data-mode="kemalpasa">Bornova vs. Kemalpaşa</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Hava Kalitesi Parametresi Seçin</span>
+        <div class="pill-row" id="param-buttons">
+          <button class="choice-btn active" data-param="HKI">HKİ (İndeks)</button>
+          <button class="choice-btn" data-param="PM10">PM₁₀ (Partikül)</button>
+          <button class="choice-btn" data-param="SO2">SO₂ (Kükürt Dioksit)</button>
+          <button class="choice-btn" data-param="NO2">NO₂ (Azot Dioksit)</button>
+          <button class="choice-btn" data-param="CO">CO (Karbon Monoksit)</button>
+          <button class="choice-btn" data-param="O3">O₃ (Ozon)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpi-container"></div>
+
+    <!-- Dynamic Scientific Insight -->
+    <div class="card">
+      <div class="insight-box" id="dynamic-insight"></div>
+    </div>
+
+    <!-- Daily Chart -->
+    <div class="card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title" id="daily-title">Günlük Ortalama Değişimi</div>
+          <div class="chart-subtitle">Noktaların üzerine gelerek veya dokunarak günlük ortalamaları inceleyin</div>
+        </div>
+      </div>
+      <div class="legend" id="daily-legend"></div>
+      <div class="chart-wrap">
+        <svg id="daily-svg" class="chart-svg" viewBox="0 0 820 270"></svg>
+      </div>
+      <div class="tooltip-box" id="daily-tooltip">Günlük değerleri görmek için grafik üzerindeki bir gün noktasına dokunun veya imleci getirin.</div>
+    </div>
+
+    <!-- Hourly Diurnal Chart -->
+    <div class="card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title" id="hourly-title">Günün Saatlerine Göre Ortalama Değişim (00:00 – 23:00)</div>
+          <div class="chart-subtitle">Seçili dönemdeki saatlik ortalamalar üzerinden gün içi kirlilik döngüsü</div>
+        </div>
+      </div>
+      <div class="legend" id="hourly-legend"></div>
+      <div class="chart-wrap">
+        <svg id="hourly-svg" class="chart-svg" viewBox="0 0 820 270"></svg>
+      </div>
+      <div class="tooltip-box" id="hourly-tooltip">Saatlik döngüyü incelemek için grafik üzerindeki bir saate dokunun veya imleci getirin.</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: POLLUTANT DICTIONARY -->
+  <section id="tab-dictionary" class="tab-panel">
+    <div class="grid-2">
+      <div class="dict-card">
+        <span class="dict-tag">PM₁₀ • µg/m³</span>
+        <h3>Solunabilir Partikül Madde (≤10 µm)</h3>
+        <p><strong>Kaynakları:</strong> Araç egzozları, yol tozu, sanayi bacaları, inşaat faaliyetleri ve katı yakıt yanması.</p>
+        <p><strong>Sağlık Etkisi:</strong> Üst solunum yollarına ve bronşlara ulaşarak öksürük, astım tetiklenmesi ve solunum zorluğuna yol açabilir.</p>
+        <div class="dict-finding"><strong>Veri Bulgusu:</strong> Durgun hava ve terselme (inversiyon) günlerinde Bornova'da günlük ortalama <strong>112,0 µg/m³</strong> (saatlik pik 175 µg/m³) düzeyine ulaşmıştır.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">SO₂ • µg/m³</span>
+        <h3>Kükürt Dioksit</h3>
+        <p><strong>Kaynakları:</strong> Kükürt içeren fosil yakıtların (kömür, fuel-oil) ısınma ve sanayi tesislerinde yakılması.</p>
+        <p><strong>Sağlık Etkisi:</strong> Solunum yollarında tahrişe, boğaz yanmasına ve hassas bireylerde bronş daralmasına neden olur.</p>
+        <div class="dict-finding"><strong>Veri Bulgusu:</strong> İç havza yapısı ve kış ısınma etkisiyle Kemalpaşa ortalaması (<strong>19,9 µg/m³</strong>), Bornova'nın (10,7 µg/m³) yaklaşık iki katıdır.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">NO₂ • µg/m³</span>
+        <h3>Azot Dioksit</h3>
+        <p><strong>Kaynakları:</strong> Başta yoğun motorlu taşıt trafiği olmak üzere yüksek sıcaklıklı yanma süreçleri.</p>
+        <p><strong>Sağlık Etkisi:</strong> Akciğer dokusunu hassaslaştırır, solunum yolu enfeksiyonlarına yatkınlığı artırır.</p>
+        <div class="dict-finding"><strong>Veri Bulgusu:</strong> Bornova ortalaması (<strong>34,9 µg/m³</strong>) üç istasyon arasındaki en yüksek değerdir ve sabah 08:00–09:00 trafiğinde <strong>50,3 µg/m³</strong> zirvesini görür.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">CO • µg/m³</span>
+        <h3>Karbon Monoksit</h3>
+        <p><strong>Kaynakları:</strong> Motorlu taşıtlar ve yakıtların tam yanmaması sonucu oluşan renksiz, kokusuz gaz.</p>
+        <p><strong>Sağlık Etkisi:</strong> Kandaki hemoglobine bağlanarak dokulara oksijen taşınmasını azaltır; baş ağrısı ve yorgunluk yapabilir.</p>
+        <div class="dict-finding"><strong>Veri Bulgusu:</strong> Bornova'da gün boyu trafikle yüksek seyrederken (ort. <strong>1284,6 µg/m³</strong>), Kemalpaşa'da akşam 18:00 sonrası ısınmayla yükselir.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">O₃ • µg/m³</span>
+        <h3>Yer Seviyesi Ozonu</h3>
+        <p><strong>Kaynakları:</strong> Doğrudan bacadan çıkmaz; azot oksitler (NOx) ve uçucu organik bileşiklerin güneş ışığıyla tepkimesinden oluşur.</p>
+        <p><strong>Sağlık Etkisi:</strong> Göğüs sıkışması, öksürük ve açık havada yoğun efor sırasında solunum kapasitesinde düşüşe yol açar.</p>
+        <div class="dict-finding"><strong>Veri Bulgusu:</strong> Güneş ışınımının arttığı <strong>14:00–17:00</strong> aralığında Bornova'da zirve yaparken (49,3 µg/m³), Kemalpaşa'da (6,3 µg/m³) çok düşüktür.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">HKİ • 0–500</span>
+        <h3>Ulusal Hava Kalitesi İndeksi</h3>
+        <p><strong>Anlamı:</strong> Ölçülen kirleticilerin insan sağlığına etkisini tek bir puana dönüştüren ölçek (0–50: İyi / Yeşil, 51–100: Orta / Sarı).</p>
+        <p><strong>Dikkat Edilmesi Gereken Nokta:</strong> Genel indeks "İyi" görünse bile tekil bir gaz (ör. akşam SO₂ veya sabah NO₂) bölgesel artış gösterebilir.</p>
+        <div class="dict-finding"><strong>Veri Bulgusu:</strong> Dönem ortalamaları tüm istasyonlarda "İyi" (23,1–34,8) aralığında kalsa da durgun hava günlerinde "Orta" (51–77) bandına çıkmıştır.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: CAMPUS DAILY LIFE GUIDE -->
+  <section id="tab-guide" class="tab-panel">
+    <div class="card">
+      <h2 style="font-size:1.1rem; margin-bottom:8px;">Gerçek İstasyon Verilerine Dayalı Öğrenci Rehberi</h2>
+      <p style="font-size:0.88rem; color:var(--text-muted);">Bornova kampüs çevresi ve karşılaştırma ilçelerindeki saatlik döngüler incelenerek günlük yaşam alışkanlıkları için şu çıkarımlar elde edilmiştir:</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="dict-card">
+        <span class="dict-tag">Açık Havada Spor & Koşu</span>
+        <h3>Sabah Erken veya Geç Öğleden Sonrayı Tercih Edin</h3>
+        <p>Bornova verilerine göre trafik kaynaklı <strong>NO₂</strong> özellikle <strong>08:00–10:00</strong> arasında zirve yapmaktadır. Öğle saatlerinde ise güneşle birlikte yer seviyesi ozonu (<strong>O₃</strong>) artmaktadır.</p>
+        <div class="dict-finding"><strong>Öneri:</strong> Kampüste açık hava koşusu ve tempolu yürüyüş için <strong>06:00–07:30</strong> arası veya akşam trafiğinin yatıştığı <strong>21:00 sonrası</strong> solunum yükü açısından daha uygundur.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">Yurt & Ev Havalandırma</span>
+        <h3>Pencereleri Açmak İçin Doğru Zaman Penceresi</h3>
+        <p>İç havza ve konut yoğunluklu bölgelerde (özellikle Kemalpaşa ve Bornova akşam saatlerinde) <strong>18:00–22:00</strong> arasında ısınma ve akşam trafiği nedeniyle <strong>SO₂ ve CO</strong> yükselir.</p>
+        <div class="dict-finding"><strong>Öneri:</strong> Odanızı havalandırmak için akşam 19:00–21:00 pik saatleri yerine <strong>10:30–15:30</strong> arasındaki gündüz saatlerini seçin.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">Meteorolojik Uyarı</span>
+        <h3>Rüzgârsız ve Sisli Günlere Dikkat (İnversiyon Etkisi)</h3>
+        <p>Rüzgâr hızının düştüğü soğuk kış gecelerinde kirleticiler yer yüzeyine yakın tabakada hapsolarak tüm ilçelerde eşzamanlı sıçramalara yol açar.</p>
+        <div class="dict-finding"><strong>Öneri:</strong> İzmir'de rüzgârsız ve puslu kış sabahlarında Bakanlığın canlı <strong>HKİ</strong> değerini kontrol etmeden yoğun açık hava egzersizi yapmayın.</div>
+      </div>
+
+      <div class="dict-card">
+        <span class="dict-tag">Neden Tek Bir İndeks Yetmez?</span>
+        <h3>Bölgesel Kirletici Parmak İzini Okumak</h3>
+        <p>Bornova ve Aliağa Bozköy'ün ortalama HKİ değerleri birbirine çok yakın olsa da Bornova'da trafik gazları (NO₂, CO), Kemalpaşa'da ise ısınma/sanayi kaynaklı <strong>SO₂</strong> baskındır.</p>
+        <div class="dict-finding"><strong>Öneri:</strong> Canlı haritada yalnızca genel renge değil, bulunduğunuz ilçedeki baskın kirletici detayına bakın.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: QUIZ & FEEDBACK -->
+  <section id="tab-quiz" class="tab-panel">
+    <div class="card">
+      <h2 style="font-size:1.08rem; margin-bottom:6px;">Hızlı Farkındalık Testi (3 Soru)</h2>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Veri analizinden çıkan temel bulguları test edin:</p>
+
+      <div class="quiz-item" data-answer="1">
+        <div class="quiz-q">1. Yoğun araç trafiği nedeniyle NO₂ ve CO ortalaması en yüksek çıkan istasyon hangisidir?</div>
+        <div class="quiz-options">
+          <button class="quiz-opt" data-idx="0">Aliağa Bozköy</button>
+          <button class="quiz-opt" data-idx="1">Bornova (İzmir Eğitim İ.)</button>
+          <button class="quiz-opt" data-idx="2">Kemalpaşa</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-item" data-answer="2">
+        <div class="quiz-q">2. Kış dönemi ısınma ve iç havza etkisiyle kükürt dioksit (SO₂) ortalaması Bornova'nın yaklaşık 2 katına ulaşan ilçe hangisidir?</div>
+        <div class="quiz-options">
+          <button class="quiz-opt" data-idx="0">Bornova</button>
+          <button class="quiz-opt" data-idx="1">Aliağa Bozköy</button>
+          <button class="quiz-opt" data-idx="2">Kemalpaşa</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-item" data-answer="0">
+        <div class="quiz-q">3. Bornova'da sabah işe/okula gidiş trafiğine bağlı olarak NO₂ değerinin gün içinde zirve yaptığı saat aralığı hangisidir?</div>
+        <div class="quiz-options">
+          <button class="quiz-opt" data-idx="0">08:00 – 09:00 arası</button>
+          <button class="quiz-opt" data-idx="1">03:00 – 04:00 arası</button>
+          <button class="quiz-opt" data-idx="2">15:00 – 16:00 arası</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:1.08rem; margin-bottom:6px;">Proje Etki Değerlendirme Anketi</h2>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Bu mini anket proje bitiş raporunda hedef kitle farkındalık ölçümü için kullanılmaktadır.</p>
+
+      <div class="survey-row">
+        <label for="q-awareness">Uygulamadaki verileri inceledikten sonra yaşadığınız bölgenin hava kalitesi hakkındaki farkındalığınız arttı mı?</label>
+        <select id="q-awareness">
+          <option value="Evet, kesinlikle arttı">Evet, kesinlikle arttı</option>
+          <option value="Kısmen arttı">Kısmen arttı</option>
+          <option value="Zaten takip ediyordum">Zaten düzenli takip ediyordum</option>
+        </select>
+      </div>
+
+      <div class="survey-row">
+        <label for="q-habit">Bundan sonra açık hava sporu veya oda havalandırması öncesinde Bakanlığın Hava İzleme sistemini kontrol etmeyi düşünür müsünüz?</label>
+        <select id="q-habit">
+          <option value="Evet, kontrol edeceğim">Evet, kontrol edeceğim</option>
+          <option value="Zaman zaman bakabilirim">Zaman zaman bakabilirim</option>
+          <option value="Hayır">Hayır</option>
+        </select>
+      </div>
+
+      <div class="survey-row">
+        <label for="q-note">Görüş veya öneriniz (İsteğe bağlı):</label>
+        <textarea id="q-note" rows="2" placeholder="Kampüs veya İzmir hava kalitesiyle ilgili kısa notunuz..."></textarea>
+      </div>
+
+      <button class="btn-primary" id="submit-survey">Yanıtı Kaydet</button>
+      <div id="survey-result" style="margin-top:12px; font-size:0.85rem; color:#0f766e; font-weight:600;"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Veri Kaynağı: T.C. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı Ulusal Hava Kalitesi İzleme Ağı • Ege Üniversitesi Fen Fakültesi Sosyal Sorumluluk Projesi
+</footer>
+
+<script id="embedded-data-script">
+  const DEFAULT_DATA = {"period": "1 – 13 Aralık 2026 (312 Saatlik Ölçüm)", "dates": ["01 Ara", "02 Ara", "03 Ara", "04 Ara", "05 Ara", "06 Ara", "07 Ara", "08 Ara", "09 Ara", "10 Ara", "11 Ara", "12 Ara", "13 Ara"], "hours": ["00:00", "01:00", "02:00", "03:00", "04:00", "05:00", "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"], "stations": {"bornova": {"label": "Bornova (İzmir Eğitim İ.)", "role": "Kentsel Kontrol İstasyonu", "color": "#0f766e", "n": 312, "stats": {"HKI": {"mean": 34.2, "median": 27.0, "min": 20.0, "max": 77.0, "count": 312}, "PM10": {"mean": 37.2, "median": 26.0, "min": 3.0, "max": 175.0, "count": 306}, "CO": {"mean": 1284.6, "median": 1194.0, "min": 998.0, "max": 2563.0, "count": 312}, "NO2": {"mean": 34.9, "median": 23.0, "min": 4.0, "max": 154.0, "count": 312}, "O3": {"mean": 41.3, "median": 47.0, "min": 3.0, "max": 74.0, "count": 312}, "SO2": {"mean": 10.7, "median": 9.0, "min": 4.0, "max": 44.0, "count": 312}}, "daily": {"HKI": [28.3, 23.4, 25.5, 26.7, 33.1, 32.5, 22.5, 28.2, 57.5, 64.9, 47.8, 29.8, 25.0], "PM10": [21.2, 18.8, 24.2, 22.7, 35.9, 23.5, 17.8, 38.6, 112.0, 95.2, 29.0, 24.0, 18.3], "CO": [1042.4, 1081.9, 1140.3, 1158.8, 1280.0, 1162.4, 1127.3, 1287.3, 1774.4, 1729.0, 1341.3, 1265.6, 1309.4], "NO2": [11.6, 15.6, 26.8, 20.9, 33.4, 31.0, 22.5, 38.8, 95.9, 74.5, 34.0, 19.8, 28.4], "O3": [58.2, 52.1, 40.7, 56.2, 31.8, 36.2, 49.6, 38.6, 8.4, 23.6, 45.6, 54.2, 42.4], "SO2": [7.4, 8.0, 8.8, 8.9, 11.3, 8.6, 9.8, 14.7, 26.0, 14.3, 7.5, 6.3, 7.5]}, "hourly": {"HKI": [34.2, 34.5, 34.5, 34.3, 34.4, 35.6, 35.9, 34.2, 34.2, 36.2, 34.7, 34.2, 34.2, 34.7, 33.7, 33.5, 33.9, 33.3, 33.3, 34.1, 34.5, 33.8, 33.2, 32.5], "PM10": [35.2, 35.0, 32.6, 29.1, 29.2, 25.4, 29.0, 30.1, 27.4, 32.5, 39.1, 41.2, 43.8, 45.9, 45.5, 42.2, 45.5, 44.6, 40.4, 41.4, 40.8, 40.1, 37.2, 37.8], "CO": [1304.5, 1284.2, 1342.4, 1316.7, 1226.3, 1239.1, 1213.2, 1244.2, 1347.0, 1337.8, 1263.2, 1276.8, 1256.4, 1271.1, 1262.4, 1278.2, 1256.9, 1242.2, 1317.0, 1349.3, 1358.5, 1282.5, 1276.5, 1284.5], "NO2": [31.6, 33.4, 33.8, 31.1, 24.7, 31.2, 33.5, 34.5, 41.7, 50.3, 39.8, 39.4, 35.2, 36.5, 32.2, 33.9, 31.7, 29.8, 37.8, 40.5, 39.5, 32.0, 30.8, 31.6], "O3": [41.8, 39.1, 36.1, 35.5, 41.5, 36.4, 36.3, 36.1, 34.1, 33.6, 39.2, 41.1, 44.2, 45.4, 48.3, 48.6, 49.3, 48.9, 41.6, 40.8, 41.5, 46.0, 45.2, 41.8], "SO2": [10.2, 9.4, 9.2, 8.5, 8.2, 7.9, 8.4, 8.2, 7.8, 8.0, 8.8, 9.7, 10.9, 10.8, 10.8, 12.2, 12.8, 14.1, 13.3, 14.2, 14.7, 13.2, 12.9, 12.0]}}, "aliaga": {"label": "Aliağa Bozköy", "role": "Ağır Sanayi ve Kıyı Koridoru", "color": "#d97706", "n": 312, "stats": {"HKI": {"mean": 34.8, "median": 30.0, "min": 24.0, "max": 55.0, "count": 312}, "PM10": {"mean": 33.0, "median": 27.0, "min": 12.0, "max": 140.0, "count": 264}, "CO": {"mean": 720.6, "median": 706.0, "min": 459.0, "max": 1580.0, "count": 311}, "NO2": {"mean": 22.3, "median": 17.0, "min": 4.0, "max": 98.0, "count": 311}, "O3": {"mean": 37.1, "median": 40.0, "min": 1.0, "max": 62.0, "count": 309}, "SO2": {"mean": 8.6, "median": 9.0, "min": 8.0, "max": 10.0, "count": 311}}, "daily": {"HKI": [31.8, 39.4, 30.0, 27.7, 29.2, 27.4, 28.4, 34.6, 52.9, 55.0, 36.2, 28.2, 31.4], "PM10": [30.8, 41.0, 21.9, 29.0, 24.9, 22.8, 27.9, 36.5, 61.9, 54.9, 24.8, 25.4, 26.6], "CO": [703.4, 716.2, 667.4, 672.5, 690.2, 677.5, 598.8, 668.8, 900.7, 805.3, 778.6, 742.3, 753.5], "NO2": [10.4, 12.1, 14.2, 16.9, 20.8, 9.5, 14.5, 29.8, 51.1, 48.0, 28.5, 22.1, 13.0], "O3": [47.5, 43.9, 40.4, 48.0, 29.5, 40.8, 46.2, 35.9, 16.8, 19.9, 34.4, 35.0, 41.5], "SO2": [8.4, 8.2, 8.2, 8.7, 9.0, 8.7, 8.8, 9.1, 9.1, 9.2, 8.8, 8.1, 8.2]}, "hourly": {"HKI": [35.0, 35.2, 35.3, 35.2, 34.9, 34.8, 34.7, 34.8, 35.2, 35.2, 35.3, 35.0, 34.8, 34.6, 34.7, 34.5, 34.2, 34.2, 34.3, 34.4, 34.7, 34.6, 34.8, 34.8], "PM10": [38.6, 42.3, 48.4, 40.1, 38.9, 28.3, 26.9, 27.1, 29.8, 27.1, 31.8, 34.9, 47.1, 33.3, 26.2, 27.6, 27.5, 32.7, 32.1, 30.3, 28.6, 27.3, 32.4, 34.5], "CO": [763.8, 814.8, 773.0, 706.5, 650.0, 641.1, 654.5, 639.3, 639.5, 665.3, 694.5, 716.0, 730.2, 765.8, 810.5, 806.7, 776.4, 745.9, 717.7, 698.7, 710.4, 707.9, 723.6, 748.7], "NO2": [24.2, 25.3, 25.7, 22.3, 21.5, 19.9, 20.0, 18.6, 20.3, 24.7, 23.6, 23.2, 20.3, 17.2, 16.1, 22.4, 17.3, 18.5, 21.3, 24.5, 26.5, 26.8, 26.9, 27.1], "O3": [35.8, 38.0, 36.2, 34.0, 34.5, 35.6, 36.3, 36.8, 36.0, 32.7, 32.9, 33.4, 35.8, 38.9, 42.1, 41.0, 42.8, 43.2, 40.9, 39.2, 37.5, 36.7, 35.7, 34.5], "SO2": [8.6, 8.9, 8.8, 8.7, 8.5, 8.6, 8.7, 8.5, 8.5, 8.5, 8.6, 8.7, 8.6, 8.8, 8.8, 8.8, 8.7, 8.5, 8.7, 8.6, 8.6, 8.6, 8.5, 8.5]}}, "kemalpasa": {"label": "Kemalpaşa", "role": "İç Havza ve Sanayi-Isınma Geçişi", "color": "#2563eb", "n": 312, "stats": {"HKI": {"mean": 23.1, "median": 15.0, "min": 9.0, "max": 56.0, "count": 312}, "PM10": {"mean": 23.9, "median": 13.0, "min": 3.0, "max": 129.0, "count": 299}, "CO": {"mean": 1129.4, "median": 976.5, "min": 684.0, "max": 3182.0, "count": 312}, "NO2": {"mean": 11.4, "median": 10.0, "min": 9.0, "max": 32.0, "count": 312}, "O3": {"mean": 6.3, "median": 7.0, "min": 0.0, "max": 16.0, "count": 312}, "SO2": {"mean": 19.9, "median": 16.0, "min": 10.0, "max": 58.0, "count": 312}}, "daily": {"HKI": [13.3, 10.8, 11.7, 14.2, 16.2, 14.6, 10.2, 14.8, 44.0, 55.6, 42.6, 38.0, 14.3], "PM10": [10.4, 9.3, 11.6, 15.6, 14.0, 10.8, 7.4, 25.5, 57.3, 78.3, 31.6, 22.4, 9.9], "CO": [744.0, 782.0, 862.5, 892.9, 993.2, 884.2, 903.0, 1172.5, 1531.2, 1742.3, 1689.7, 1360.5, 1124.2], "NO2": [9.0, 9.5, 10.8, 9.7, 9.3, 9.4, 11.2, 13.2, 16.9, 13.6, 14.2, 11.0, 10.2], "O3": [9.0, 8.7, 5.8, 9.6, 6.9, 10.5, 12.8, 7.8, 0.7, 1.4, 1.8, 1.5, 5.9], "SO2": [15.7, 14.2, 15.3, 17.1, 14.5, 13.3, 13.5, 25.1, 32.7, 38.5, 25.2, 18.6, 15.0]}, "hourly": {"HKI": [23.2, 23.5, 23.6, 23.4, 23.5, 23.5, 23.7, 23.8, 23.8, 23.8, 23.7, 23.4, 23.2, 22.9, 22.7, 22.5, 22.2, 22.2, 22.2, 22.6, 22.5, 22.7, 22.7, 22.9], "PM10": [24.4, 22.2, 23.3, 23.0, 21.1, 21.7, 14.2, 17.0, 17.7, 21.2, 23.2, 24.1, 21.0, 20.1, 20.5, 22.7, 21.7, 27.7, 30.2, 29.8, 36.0, 31.0, 28.9, 27.5], "CO": [1114.7, 1148.6, 1135.2, 1063.8, 1031.3, 1017.9, 1009.0, 1014.4, 1081.5, 1142.1, 1126.5, 1086.0, 1060.7, 1068.6, 1097.2, 1128.8, 1104.8, 1136.8, 1238.2, 1296.5, 1278.0, 1284.0, 1233.7, 1207.3], "NO2": [11.2, 11.6, 11.0, 10.8, 10.8, 10.5, 10.5, 10.7, 12.1, 12.6, 11.3, 10.6, 10.3, 10.8, 11.4, 11.6, 11.8, 12.2, 13.1, 12.8, 12.5, 11.5, 10.7, 10.8], "O3": [7.1, 6.9, 7.1, 7.4, 7.9, 8.2, 8.2, 7.8, 6.1, 4.5, 4.4, 5.1, 5.9, 6.5, 6.5, 6.3, 6.0, 5.9, 4.9, 4.1, 5.0, 6.0, 6.8, 7.2], "SO2": [19.7, 21.1, 20.8, 18.1, 16.3, 15.5, 15.5, 16.6, 15.8, 15.7, 16.8, 17.3, 18.4, 20.5, 22.0, 22.2, 20.4, 20.8, 22.8, 24.2, 24.5, 26.2, 24.8, 21.9]}}}};
+  const DEFAULT_ADMIN_HASH = "22d21c3d7469d2b3ab30395a8e0bad0f51233ec61efa3742d455b520a28a45b7";
+</script>
+
+<script>
+  let DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  let ACTIVE_ADMIN_HASH = localStorage.getItem('izmir_hava_admin_hash_v1') || DEFAULT_ADMIN_HASH;
+
+  // Tarayıcı hafızasında kayıtlı güncel Excel verisi varsa yükle
+  try {
+    const cached = localStorage.getItem('izmir_hava_custom_data_v1');
+    if (cached) {
+      const parsedCache = JSON.parse(cached);
+      if (parsedCache && parsedCache.stations && parsedCache.dates) {
+        DATA = parsedCache;
+      }
+    }
+  } catch (e) {
+    console.warn('Önbellek okunamadı:', e);
+  }
+
+  // Saf JavaScript SHA-256 (HTTP, HTTPS ve yerel file:// ortamlarının tamamında çalışır)
+  function sha256Hex(ascii) {
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    let result = '';
+    const words = [];
+    const asciiBitLength = ascii.length * 8;
+    const hash = [];
+    const k = [];
+    let primeCounter = 0;
+
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) {
+          isComposite[i] = candidate;
+        }
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+
+    ascii += '\x80';
+    while ((ascii.length % 64) - 56) ascii += '\x00';
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+
+    for (let j = 0; j < words.length; ) {
+      const w = words.slice(j, (j += 16));
+      const oldHash = hash.slice(0);
+
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15];
+        const w2 = w[i - 2];
+        const a = hash[0];
+        const e = hash[4];
+        const temp1 =
+          hash[7] +
+          (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+          ((e & hash[5]) ^ (~e & hash[6])) +
+          k[i] +
+          (w[i] =
+            i < 16
+              ? w[i]
+              : (w[i - 16] +
+                  (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                  w[i - 7] +
+                  (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                0);
+        const temp2 =
+          (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+          ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+
+      for (let i = 0; i < 8; i++) {
+        hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+    }
+
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function utf8ToBinaryString(str) {
+    return unescape(encodeURIComponent(str));
+  }
+
+  function hashPassword(pw) {
+    return sha256Hex(utf8ToBinaryString(pw));
+  }
+
+  // Yönetici Oturum Kontrolü
+  let adminUnlocked = sessionStorage.getItem('izmir_hava_admin_auth') === ACTIVE_ADMIN_HASH;
+  let failedAttempts = 0;
+  let lockUntil = 0;
+
+  function isAdminAuthenticated() {
+    return adminUnlocked && sessionStorage.getItem('izmir_hava_admin_auth') === ACTIVE_ADMIN_HASH;
+  }
+
+  function updateAdminHeaderButton() {
+    const btn = document.getElementById('toggle-admin-btn');
+    if (isAdminAuthenticated()) {
+      btn.textContent = '🔓 Yönetici Paneli';
+      btn.classList.add('unlocked');
+    } else {
+      btn.textContent = '🔒 Yönetici Girişi';
+      btn.classList.remove('unlocked');
+    }
+  }
+
+  function mountAdminUploadPanel() {
+    if (!isAdminAuthenticated()) return;
+    const panel = document.getElementById('upload-panel');
+    panel.innerHTML = `
+      <div class="admin-header">
+        <div>
+          <h2>🔓 Yönetici Veri Güncelleme Paneli (SheetJS)</h2>
+          <p class="admin-desc">Yalnızca yönetici oturumu açıkken aktiftir. Bakanlık sisteminden indirdiğiniz güncel istasyon dosyalarını yükleyip yeni sürümü dışa aktarabilirsiniz.</p>
+        </div>
+        <button class="btn-secondary" id="close-upload-btn" type="button">Gizle ✕</button>
+      </div>
+
+      <div class="bulk-dropzone" id="bulk-dropzone">
+        <strong>Dosyaları Buraya Sürükleyip Bırakın veya Toplu Seçin</strong>
+        <span>Dosya adına göre otomatik eşleştirir (örn. <em>Eğitim Ist.xlsx</em>, <em>Bozkoyt.xlsx</em>, <em>Kemalpaşa.xlsx</em>)</span>
+        <input type="file" id="bulk-file-input" accept=".xlsx,.xls,.csv" multiple style="display:none" />
+      </div>
+
+      <div class="station-upload-grid">
+        <div class="station-file-box">
+          <label for="file-bornova" style="color:var(--bornova)">1. Bornova (Kontrol İstasyonu)</label>
+          <input type="file" id="file-bornova" accept=".xlsx,.xls,.csv" />
+          <div class="file-status" id="status-bornova">Aktif: ${DATA.stations.bornova.n} saatlik veri</div>
+        </div>
+
+        <div class="station-file-box">
+          <label for="file-aliaga" style="color:var(--aliaga)">2. Aliağa Bozköy</label>
+          <input type="file" id="file-aliaga" accept=".xlsx,.xls,.csv" />
+          <div class="file-status" id="status-aliaga">Aktif: ${DATA.stations.aliaga.n} saatlik veri</div>
+        </div>
+
+        <div class="station-file-box">
+          <label for="file-kemalpasa" style="color:var(--kemalpasa)">3. Kemalpaşa</label>
+          <input type="file" id="file-kemalpasa" accept=".xlsx,.xls,.csv" />
+          <div class="file-status" id="status-kemalpasa">Aktif: ${DATA.stations.kemalpasa.n} saatlik veri</div>
+        </div>
+      </div>
+
+      <div class="pw-change-box">
+        <div class="pw-change-title">🔑 Yönetici Şifresini Özelleştir / Değiştir</div>
+        <div class="pw-change-grid">
+          <input type="password" id="new-admin-pw" placeholder="Yeni şifre (en az 6 karakter)" />
+          <input type="password" id="confirm-admin-pw" placeholder="Yeni şifre (tekrar)" />
+          <button type="button" class="btn-secondary" id="save-new-pw-btn">Şifreyi Güncelle</button>
+        </div>
+      </div>
+
+      <div class="upload-actions">
+        <button class="btn-primary" id="export-html-btn" type="button">💾 Güncel Verili & Şifreli index.html İndir</button>
+        <button class="btn-secondary" id="reset-data-btn" type="button">↺ Varsayılan Veriye Dön</button>
+        <button class="btn-danger-outline" id="lock-admin-btn" type="button">🔒 Kilitle / Çıkış Yap</button>
+      </div>
+      <div class="upload-log" id="upload-log"></div>
+    `;
+
+    document.getElementById('close-upload-btn').addEventListener('click', () => {
+      panel.classList.remove('open');
+    });
+
+    ['bornova', 'aliaga', 'kemalpasa'].forEach(key => {
+      document.getElementById('file-' + key).addEventListener('change', e => {
+        if (!isAdminAuthenticated()) return;
+        if (e.target.files && e.target.files[0]) {
+          handleStationFile(e.target.files[0], key);
+        }
+      });
+    });
+
+    const dropzone = document.getElementById('bulk-dropzone');
+    const bulkInput = document.getElementById('bulk-file-input');
+    dropzone.addEventListener('click', () => {
+      if (isAdminAuthenticated()) bulkInput.click();
+    });
+    bulkInput.addEventListener('change', e => {
+      if (!isAdminAuthenticated()) return;
+      if (e.target.files && e.target.files.length > 0) {
+        handleMultipleFiles(e.target.files);
+      }
+    });
+    dropzone.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (isAdminAuthenticated()) dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (!isAdminAuthenticated()) return;
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleMultipleFiles(e.dataTransfer.files);
+      }
+    });
+
+    // Şifre değiştirme
+    document.getElementById('save-new-pw-btn').addEventListener('click', () => {
+      if (!isAdminAuthenticated()) return;
+      const p1 = document.getElementById('new-admin-pw').value;
+      const p2 = document.getElementById('confirm-admin-pw').value;
+      const logEl = document.getElementById('upload-log');
+      if (!p1 || p1.length < 6) {
+        logEl.style.color = '#dc2626';
+        logEl.textContent = 'Yeni şifre en az 6 karakter uzunluğunda olmalıdır.';
+        return;
+      }
+      if (p1 !== p2) {
+        logEl.style.color = '#dc2626';
+        logEl.textContent = 'Girilen şifreler birbiriyle eşleşmiyor.';
+        return;
+      }
+      const newHash = hashPassword(p1);
+      ACTIVE_ADMIN_HASH = newHash;
+      localStorage.setItem('izmir_hava_admin_hash_v1', newHash);
+      sessionStorage.setItem('izmir_hava_admin_auth', newHash);
+      document.getElementById('new-admin-pw').value = '';
+      document.getElementById('confirm-admin-pw').value = '';
+      logEl.style.color = '#0f766e';
+      logEl.textContent = '✓ Yönetici şifresi güncellendi! Kalıcı olması için "Güncel Verili & Şifreli index.html İndir" butonuyla dosyayı kaydedin.';
+    });
+
+    // Güncel verili & şifreli standalone index.html dışa aktarma
+    document.getElementById('export-html-btn').addEventListener('click', () => {
+      if (!isAdminAuthenticated()) return;
+      const clone = document.documentElement.cloneNode(true);
+      const dataScript = clone.querySelector('#embedded-data-script');
+      if (dataScript) {
+        dataScript.textContent = `
+  const DEFAULT_DATA = ${JSON.stringify(DATA)};
+  const DEFAULT_ADMIN_HASH = "${ACTIVE_ADMIN_HASH}";
+`;
+      }
+      // Dışa aktarılan dosyanın ziyaretçilere kilitli açılmasını sağla
+      const loginClone = clone.querySelector('#admin-login-panel');
+      if (loginClone) loginClone.classList.remove('open');
+      const uploadClone = clone.querySelector('#upload-panel');
+      if (uploadClone) {
+        uploadClone.classList.remove('open');
+        uploadClone.innerHTML = '';
+      }
+      const adminBtnClone = clone.querySelector('#toggle-admin-btn');
+      if (adminBtnClone) {
+        adminBtnClone.textContent = '🔒 Yönetici Girişi';
+        adminBtnClone.classList.remove('unlocked');
+      }
+
+      const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // Varsayılan veriye sıfırlama
+    document.getElementById('reset-data-btn').addEventListener('click', () => {
+      if (!isAdminAuthenticated()) return;
+      localStorage.removeItem('izmir_hava_custom_data_v1');
+      DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      ['bornova', 'aliaga', 'kemalpasa'].forEach(k => {
+        const el = document.getElementById('status-' + k);
+        if (el) {
+          el.textContent = `Aktif: ${DATA.stations[k].n} saatlik veri`;
+          el.classList.remove('loaded');
+        }
+        const inp = document.getElementById('file-' + k);
+        if (inp) inp.value = '';
+      });
+      const logEl = document.getElementById('upload-log');
+      logEl.style.color = '#0f766e';
+      logEl.textContent = 'Varsayılan veri setine geri dönüldü.';
+      renderAll();
+    });
+
+    // Kilitle / Çıkış Yap
+    document.getElementById('lock-admin-btn').addEventListener('click', () => {
+      adminUnlocked = false;
+      sessionStorage.removeItem('izmir_hava_admin_auth');
+      panel.classList.remove('open');
+      panel.innerHTML = '';
+      updateAdminHeaderButton();
+    });
+  }
+
+  // Üst bar Yönetici Girişi / Paneli butonu
+  document.getElementById('toggle-admin-btn').addEventListener('click', () => {
+    if (isAdminAuthenticated()) {
+      const panel = document.getElementById('upload-panel');
+      if (!panel.innerHTML.trim()) mountAdminUploadPanel();
+      panel.classList.toggle('open');
+    } else {
+      const loginPanel = document.getElementById('admin-login-panel');
+      loginPanel.classList.toggle('open');
+      if (loginPanel.classList.contains('open')) {
+        document.getElementById('login-error-msg').textContent = '';
+        document.getElementById('admin-password-input').focus();
+      }
+    }
+  });
+
+  document.getElementById('close-login-btn').addEventListener('click', () => {
+    document.getElementById('admin-login-panel').classList.remove('open');
+  });
+
+  document.getElementById('toggle-pw-vis').addEventListener('click', () => {
+    const inp = document.getElementById('admin-password-input');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+
+  document.getElementById('admin-login-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error-msg');
+    const now = Date.now();
+    if (now < lockUntil) {
+      const sec = Math.ceil((lockUntil - now) / 1000);
+      errEl.textContent = `Çok fazla hatalı deneme yapıldı. Lütfen ${sec} saniye bekleyin.`;
+      return;
+    }
+
+    const entered = document.getElementById('admin-password-input').value;
+    const enteredHash = hashPassword(entered);
+
+    if (enteredHash === ACTIVE_ADMIN_HASH) {
+      failedAttempts = 0;
+      adminUnlocked = true;
+      sessionStorage.setItem('izmir_hava_admin_auth', ACTIVE_ADMIN_HASH);
+      document.getElementById('admin-password-input').value = '';
+      errEl.textContent = '';
+      document.getElementById('admin-login-panel').classList.remove('open');
+      updateAdminHeaderButton();
+      mountAdminUploadPanel();
+      document.getElementById('upload-panel').classList.add('open');
+    } else {
+      failedAttempts += 1;
+      if (failedAttempts >= 5) {
+        lockUntil = Date.now() + 30000;
+        failedAttempts = 0;
+        errEl.textContent = '5 kez hatalı şifre girildi. Güvenlik nedeniyle giriş 30 saniye kilitlendi.';
+      } else {
+        errEl.textContent = `Hatalı yönetici şifresi! Veri yükleme yetkisi reddedildi (Deneme: ${failedAttempts}/5).`;
+      }
+    }
+  });
+
+  // Sayfa açılışında eğer aktif yönetici oturumu varsa paneli hazırla (kapalı tut)
+  updateAdminHeaderButton();
+  if (isAdminAuthenticated()) {
+    mountAdminUploadPanel();
+  }
+
+  const PARAM_META = {
+    HKI: { name: 'Hava Kalitesi İndeksi (HKİ)', unit: 'Puan', decimals: 1 },
+    PM10: { name: 'Partikül Madde (PM₁₀)', unit: 'µg/m³', decimals: 1 },
+    SO2: { name: 'Kükürt Dioksit (SO₂)', unit: 'µg/m³', decimals: 1 },
+    NO2: { name: 'Azot Dioksit (NO₂)', unit: 'µg/m³', decimals: 1 },
+    CO: { name: 'Karbon Monoksit (CO)', unit: 'µg/m³', decimals: 0 },
+    O3: { name: 'Yer Seviyesi Ozonu (O₃)', unit: 'µg/m³', decimals: 1 }
+  };
+
+  const TR_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+  let state = {
+    mode: 'all',
+    param: 'HKI'
+  };
+
+  function parseExcelDateCell(raw) {
+    if (raw === null || raw === undefined || raw === '') return null;
+    if (raw instanceof Date && !isNaN(raw.getTime())) {
+      return raw;
+    }
+    const str = String(raw).trim();
+    if (/^\d+(\.\d+)?$/.test(str)) {
+      const num = parseFloat(str);
+      const utcMs = Math.round((num - 25569) * 86400 * 1000);
+      const d = new Date(utcMs);
+      if (isNaN(d.getTime())) return null;
+      return new Date(
+        d.getUTCFullYear(),
+        d.getUTCMonth(),
+        d.getUTCDate(),
+        d.getUTCHours(),
+        d.getUTCMinutes()
+      );
+    }
+    const mTR = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (mTR) {
+      const day = parseInt(mTR[1], 10);
+      const month = parseInt(mTR[2], 10);
+      const year = parseInt(mTR[3], 10);
+      const hour = mTR[4] ? parseInt(mTR[4], 10) : 0;
+      const minute = mTR[5] ? parseInt(mTR[5], 10) : 0;
+      return new Date(year, month - 1, day, hour, minute);
+    }
+    const mISO = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2}))?/);
+    if (mISO) {
+      return new Date(
+        parseInt(mISO[1], 10),
+        parseInt(mISO[2], 10) - 1,
+        parseInt(mISO[3], 10),
+        mISO[4] ? parseInt(mISO[4], 10) : 0,
+        mISO[5] ? parseInt(mISO[5], 10) : 0
+      );
+    }
+    const fallback = new Date(str);
+    return isNaN(fallback.getTime()) ? null : fallback;
+  }
+
+  function normalizeTrDates(records) {
+    const stringMonths = records
+      .filter(r => r.isString && r.date)
+      .map(r => r.date.getMonth());
+    const serialDays = records
+      .filter(r => !r.isString && r.date)
+      .map(r => r.date.getDate());
+
+    let anchorMonth = null;
+    if (stringMonths.length > 0) {
+      const counts = {};
+      stringMonths.forEach(m => { counts[m] = (counts[m] || 0) + 1; });
+      anchorMonth = parseInt(Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0], 10);
+    } else if (serialDays.length > 0) {
+      const uniqueDays = [...new Set(serialDays)];
+      if (uniqueDays.length === 1 && uniqueDays[0] <= 12) {
+        anchorMonth = uniqueDays[0] - 1;
+      }
+    }
+
+    return records.map(r => {
+      if (!r.date) return null;
+      let d = r.date;
+      if (!r.isString && anchorMonth !== null && d.getDate() === (anchorMonth + 1) && (d.getMonth() + 1) <= 12) {
+        const swappedDay = d.getMonth() + 1;
+        d = new Date(d.getFullYear(), anchorMonth, swappedDay, d.getHours(), d.getMinutes());
+      }
+      return d;
+    });
+  }
+
+  function parseNumericCell(val) {
+    if (val === null || val === undefined) return null;
+    if (typeof val === 'number') return isFinite(val) ? val : null;
+    const s = String(val).trim();
+    if (s === '' || s === '-' || s.toLowerCase() === 'nan') return null;
+    const num = parseFloat(s.replace(',', '.'));
+    return isFinite(num) ? num : null;
+  }
+
+  function computeMedian(arr) {
+    if (!arr.length) return 0;
+    const sorted = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function parseStationWorkbook(workbook) {
+    const firstSheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[firstSheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null });
+    if (!rows || rows.length < 2) {
+      throw new Error('Dosyada yeterli veri satırı bulunamadı.');
+    }
+
+    let headerIdx = 0;
+    for (let i = 0; i < Math.min(10, rows.length); i++) {
+      if (rows[i] && rows[i].some(cell => cell && String(cell).toLowerCase().includes('tarih'))) {
+        headerIdx = i;
+        break;
+      }
+    }
+
+    const headers = rows[headerIdx].map(h => (h ? String(h).trim().toLowerCase() : ''));
+    const idxDate = headers.findIndex(h => h.includes('tarih'));
+    const idxHKI = headers.findIndex(h => h.includes('indeks') || h === 'hki');
+    const idxPM10 = headers.findIndex(h => h.includes('pm10') || h.includes('pm 10'));
+    const idxCO = headers.findIndex(h => h === 'co' || h.startsWith('co '));
+    const idxNO2 = headers.findIndex(h => h.includes('no2'));
+    const idxO3 = headers.findIndex(h => h.includes('o3'));
+    const idxSO2 = headers.findIndex(h => h.includes('so2'));
+
+    if (idxDate === -1) {
+      throw new Error('"Tarih-Saat" sütunu bulunamadı.');
+    }
+
+    const rawRecords = [];
+    for (let r = headerIdx + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || row[idxDate] === null || row[idxDate] === undefined || row[idxDate] === '') continue;
+      const rawCell = row[idxDate];
+      const isString = typeof rawCell === 'string' && !/^\d+(\.\d+)?$/.test(rawCell.trim());
+      const parsedDate = parseExcelDateCell(rawCell);
+      if (!parsedDate) continue;
+
+      rawRecords.push({
+        date: parsedDate,
+        isString,
+        HKI: idxHKI !== -1 ? parseNumericCell(row[idxHKI]) : null,
+        PM10: idxPM10 !== -1 ? parseNumericCell(row[idxPM10]) : null,
+        CO: idxCO !== -1 ? parseNumericCell(row[idxCO]) : null,
+        NO2: idxNO2 !== -1 ? parseNumericCell(row[idxNO2]) : null,
+        O3: idxO3 !== -1 ? parseNumericCell(row[idxO3]) : null,
+        SO2: idxSO2 !== -1 ? parseNumericCell(row[idxSO2]) : null
+      });
+    }
+
+    const normalizedDates = normalizeTrDates(rawRecords);
+    const cleanRows = [];
+    rawRecords.forEach((rec, i) => {
+      const d = normalizedDates[i];
+      if (!d || isNaN(d.getTime())) return;
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      cleanRows.push({
+        ts: d.getTime(),
+        dateKey: `${yyyy}-${mm}-${dd}`,
+        dateLabel: `${dd} ${TR_MONTHS[d.getMonth()]}`,
+        hour: d.getHours(),
+        HKI: rec.HKI,
+        PM10: rec.PM10,
+        CO: rec.CO,
+        NO2: rec.NO2,
+        O3: rec.O3,
+        SO2: rec.SO2
+      });
+    });
+
+    if (cleanRows.length === 0) {
+      throw new Error('Geçerli tarih-saat verisi ayrıştırılamadı.');
+    }
+
+    cleanRows.sort((a, b) => a.ts - b.ts);
+
+    const params = ['HKI', 'PM10', 'CO', 'NO2', 'O3', 'SO2'];
+    const stats = {};
+    params.forEach(p => {
+      const vals = cleanRows.map(r => r[p]).filter(v => v !== null && v !== undefined);
+      if (vals.length > 0) {
+        const sum = vals.reduce((acc, v) => acc + v, 0);
+        stats[p] = {
+          mean: Math.round((sum / vals.length) * 10) / 10,
+          median: Math.round(computeMedian(vals) * 10) / 10,
+          min: Math.round(Math.min(...vals) * 10) / 10,
+          max: Math.round(Math.max(...vals) * 10) / 10,
+          count: vals.length
+        };
+      } else {
+        stats[p] = { mean: 0, median: 0, min: 0, max: 0, count: 0 };
+      }
+    });
+
+    const dailyMap = new Map();
+    cleanRows.forEach(r => {
+      if (!dailyMap.has(r.dateKey)) {
+        dailyMap.set(r.dateKey, { label: r.dateLabel, rows: [] });
+      }
+      dailyMap.get(r.dateKey).rows.push(r);
+    });
+
+    const sortedDateKeys = [...dailyMap.keys()].sort();
+    const dateLabels = sortedDateKeys.map(k => dailyMap.get(k).label);
+    const dailySeries = {};
+    params.forEach(p => {
+      dailySeries[p] = sortedDateKeys.map(k => {
+        const vals = dailyMap.get(k).rows.map(r => r[p]).filter(v => v !== null && v !== undefined);
+        if (!vals.length) return null;
+        return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+      });
+    });
+
+    const hourlySeries = {};
+    params.forEach(p => {
+      hourlySeries[p] = [];
+      for (let h = 0; h < 24; h++) {
+        const vals = cleanRows.filter(r => r.hour === h).map(r => r[p]).filter(v => v !== null && v !== undefined);
+        if (!vals.length) {
+          hourlySeries[p].push(null);
+        } else {
+          hourlySeries[p].push(Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10);
+        }
+      }
+    });
+
+    return {
+      n: cleanRows.length,
+      dateKeys: sortedDateKeys,
+      dateLabels,
+      stats,
+      daily: dailySeries,
+      hourly: hourlySeries
+    };
+  }
+
+  function handleStationFile(file, stationKey) {
+    if (!isAdminAuthenticated()) {
+      alert('Yetkisiz işlem: Veri yüklemek için yönetici girişi yapmalısınız.');
+      return;
+    }
+    if (typeof XLSX === 'undefined') {
+      alert('SheetJS kütüphanesi henüz yüklenmedi. Lütfen internet bağlantınızı kontrol edip sayfayı yenileyin.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const parsed = parseStationWorkbook(workbook);
+
+        DATA.stations[stationKey].n = parsed.n;
+        DATA.stations[stationKey].stats = parsed.stats;
+        DATA.stations[stationKey].daily = parsed.daily;
+        DATA.stations[stationKey].hourly = parsed.hourly;
+
+        if (parsed.dateLabels && parsed.dateLabels.length > 0) {
+          DATA.dates = parsed.dateLabels;
+          const firstDay = parsed.dateLabels[0];
+          const lastDay = parsed.dateLabels[parsed.dateLabels.length - 1];
+          DATA.period = `${firstDay} – ${lastDay} 2026 (${parsed.n} Saatlik Ölçüm)`;
+        }
+
+        localStorage.setItem('izmir_hava_custom_data_v1', JSON.stringify(DATA));
+
+        const statusEl = document.getElementById('status-' + stationKey);
+        if (statusEl) {
+          statusEl.textContent = `✓ Yüklendi: ${file.name} (${parsed.n} saat)`;
+          statusEl.classList.add('loaded');
+        }
+        const logEl = document.getElementById('upload-log');
+        if (logEl) {
+          logEl.style.color = '#0f766e';
+          logEl.textContent = `Son güncelleme: ${DATA.stations[stationKey].label} istasyonu "${file.name}" dosyasından (${parsed.n} satır) aktarıldı.`;
+        }
+
+        renderAll();
+      } catch (err) {
+        alert(`${file.name} okunurken hata oluştu: ` + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function detectStationFromFilename(filename) {
+    const lower = filename.toLowerCase();
+    if (lower.includes('bozkoy') || lower.includes('bozköy') || lower.includes('aliaga') || lower.includes('aliağa')) {
+      return 'aliaga';
+    }
+    if (lower.includes('kemal')) {
+      return 'kemalpasa';
+    }
+    if (lower.includes('egitim') || lower.includes('eğitim') || lower.includes('bornova')) {
+      return 'bornova';
+    }
+    return null;
+  }
+
+  function handleMultipleFiles(fileList) {
+    if (!isAdminAuthenticated()) return;
+    Array.from(fileList).forEach(file => {
+      const key = detectStationFromFilename(file.name);
+      if (key) {
+        handleStationFile(file, key);
+      } else {
+        alert(`"${file.name}" dosyasının hangi istasyona ait olduğu adından anlaşılamadı. Lütfen aşağıdaki ilgili istasyon kutusundan seçin.`);
+      }
+    });
+  }
+
+  // Tab switching
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Mode buttons
+  document.querySelectorAll('#mode-buttons .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mode-buttons .choice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      renderAll();
+    });
+  });
+
+  // Param buttons
+  document.querySelectorAll('#param-buttons .choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#param-buttons .choice-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.param = btn.dataset.param;
+      renderAll();
+    });
+  });
+
+  function getActiveStations() {
+    if (state.mode === 'aliaga') return ['bornova', 'aliaga'];
+    if (state.mode === 'kemalpasa') return ['bornova', 'kemalpasa'];
+    return ['bornova', 'aliaga', 'kemalpasa'];
+  }
+
+  function fmt(val, decimals) {
+    if (val === null || val === undefined) return '-';
+    return val.toLocaleString('tr-TR', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+  }
+
+  function buildDynamicInsight(param, mode) {
+    const meta = PARAM_META[param];
+    const b = DATA.stations.bornova.stats[param];
+    const a = DATA.stations.aliaga.stats[param];
+    const k = DATA.stations.kemalpasa.stats[param];
+
+    const diffPct = (val, ref) => {
+      if (!ref) return '0%';
+      const pct = ((val - ref) / ref) * 100;
+      const sign = pct >= 0 ? '+' : '';
+      return `${sign}${pct.toFixed(1).replace('.', ',')}%`;
+    };
+
+    const roleNotes = {
+      HKI: 'Genel hava kalitesi indeksinde 0–50 arası "İyi", 51–100 arası ise "Orta" düzeyi ifade eder.',
+      PM10: 'Partikül madde (PM₁₀) düzeyleri trafik hareketliliği, yol tozu ve durgun hava koşullarından doğrudan etkilenir.',
+      SO2: 'Kükürt dioksit (SO₂) özellikle kış ısınma yakıtları ve iç havza birikimiyle belirgin bölgesel fark gösterir.',
+      NO2: 'Azot dioksit (NO₂) yoğun motorlu taşıt trafiğinin en temel göstergesidir ve sabah işe/kampüse gidiş saatlerinde yükselir.',
+      CO: 'Karbon monoksit (CO) trafik yoğunluğu ve tam yanmama koşullarına bağlı olarak rüzgâra kapalı bölgelerde birikir.',
+      O3: 'Yer seviyesi ozonu (O₃) güneş ışınımıyla oluşan ikincil bir kirleticidir ve genellikle öğleden sonra zirve yapar.'
+    };
+
+    if (mode === 'aliaga') {
+      return `<strong>Bornova vs. Aliağa Bozköy (${meta.name}):</strong> Kontrol istasyonu Bornova'nın dönem ortalaması <strong>${fmt(b.mean, meta.decimals)} ${meta.unit}</strong> (pik: ${fmt(b.max, 0)}), Aliağa Bozköy'ün ortalaması ise <strong>${fmt(a.mean, meta.decimals)} ${meta.unit}</strong> (pik: ${fmt(a.max, 0)}) olarak ölçülmüştür (fark: <strong>${diffPct(a.mean, b.mean)}</strong>). ${roleNotes[param]}`;
+    }
+    if (mode === 'kemalpasa') {
+      return `<strong>Bornova vs. Kemalpaşa (${meta.name}):</strong> Bornova ortalaması <strong>${fmt(b.mean, meta.decimals)} ${meta.unit}</strong> (pik: ${fmt(b.max, 0)}), iç havza karakterli Kemalpaşa'nın ortalaması ise <strong>${fmt(k.mean, meta.decimals)} ${meta.unit}</strong> (pik: ${fmt(k.max, 0)}) düzeyindedir (fark: <strong>${diffPct(k.mean, b.mean)}</strong>). ${roleNotes[param]}`;
+    }
+    return `<strong>Üç İstasyon Karşılaştırması (${meta.name}):</strong> Dönem ortalamaları Bornova'da <strong>${fmt(b.mean, meta.decimals)} ${meta.unit}</strong>, Aliağa Bozköy'de <strong>${fmt(a.mean, meta.decimals)} ${meta.unit}</strong> (${diffPct(a.mean, b.mean)}) ve Kemalpaşa'da <strong>${fmt(k.mean, meta.decimals)} ${meta.unit}</strong> (${diffPct(k.mean, b.mean)}) olarak gerçekleşmiştir. ${roleNotes[param]}`;
+  }
+
+  function renderKPIs() {
+    const container = document.getElementById('kpi-container');
+    const keys = getActiveStations();
+    const meta = PARAM_META[state.param];
+    const bornovaMean = DATA.stations.bornova.stats[state.param].mean;
+
+    container.innerHTML = keys.map(k => {
+      const st = DATA.stations[k];
+      const s = st.stats[state.param];
+      let badgeHtml = '';
+      if (k === 'bornova') {
+        badgeHtml = '<span class="diff-badge diff-control">Kontrol Referansı</span>';
+      } else {
+        const pct = bornovaMean ? ((s.mean - bornovaMean) / bornovaMean) * 100 : 0;
+        const sign = pct >= 0 ? '+' : '';
+        const cls = pct > 3 ? 'diff-higher' : (pct < -3 ? 'diff-lower' : 'diff-control');
+        badgeHtml = `<span class="diff-badge ${cls}">Bornova'ya göre ${sign}${pct.toFixed(1).replace('.', ',')}%</span>`;
+      }
+
+      return `
+        <div class="kpi-card ${k}">
+          <div class="kpi-station">${st.label}</div>
+          <div class="kpi-role">${st.role}</div>
+          <div class="kpi-main">
+            <span class="kpi-value" style="color:${st.color}">${fmt(s.mean, meta.decimals)}</span>
+            <span class="kpi-unit">${meta.unit} (Ort.)</span>
+          </div>
+          ${badgeHtml}
+          <div class="kpi-sub">
+            <span>Medyan: <strong>${fmt(s.median, meta.decimals)}</strong></span>
+            <span>Min–Maks: <strong>${fmt(s.min, 0)}–${fmt(s.max, 0)}</strong></span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderLineChart(svgId, legendId, tooltipId, labels, seriesType) {
+    const svg = document.getElementById(svgId);
+    const legend = document.getElementById(legendId);
+    const tooltip = document.getElementById(tooltipId);
+    const keys = getActiveStations();
+    const meta = PARAM_META[state.param];
+
+    legend.innerHTML = keys.map(k => {
+      const st = DATA.stations[k];
+      return `<span class="legend-item"><span class="legend-dot" style="background:${st.color}"></span>${st.label}</span>`;
+    }).join('');
+
+    const W = 820, H = 270;
+    const padL = 52, padR = 20, padT = 20, padB = 38;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    let allVals = [];
+    keys.forEach(k => {
+      (DATA.stations[k][seriesType][state.param] || []).forEach(v => {
+        if (v !== null && v !== undefined) allVals.push(v);
+      });
+    });
+
+    const maxVal = Math.max(...allVals, 10);
+    const minVal = 0;
+    const yMax = Math.ceil(maxVal * 1.12);
+
+    const denom = Math.max(labels.length - 1, 1);
+    const xStep = plotW / denom;
+    const getX = idx => labels.length === 1 ? padL + plotW / 2 : padL + idx * xStep;
+    const getY = val => padT + plotH - ((val - minVal) / (yMax - minVal)) * plotH;
+
+    let svgParts = [];
+
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const v = (yMax / ticks) * i;
+      const y = getY(v);
+      svgParts.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2ece9" stroke-width="1" />`);
+      svgParts.push(`<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#526661">${Math.round(v)}</text>`);
+    }
+
+    const labelStep = labels.length <= 15 ? 1 : Math.ceil(labels.length / 12);
+    labels.forEach((lbl, idx) => {
+      if (idx % labelStep === 0 || idx === labels.length - 1) {
+        const x = getX(idx);
+        svgParts.push(`<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#526661">${lbl}</text>`);
+      }
+    });
+
+    keys.forEach(k => {
+      const st = DATA.stations[k];
+      const arr = st[seriesType][state.param] || [];
+      let d = '';
+      arr.forEach((val, idx) => {
+        if (val !== null && val !== undefined && idx < labels.length) {
+          const x = getX(idx).toFixed(1);
+          const y = getY(val).toFixed(1);
+          d += (d === '' ? `M ${x} ${y}` : ` L ${x} ${y}`);
+        }
+      });
+      if (d) {
+        svgParts.push(`<path d="${d}" fill="none" stroke="${st.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`);
+      }
+
+      arr.forEach((val, idx) => {
+        if (val !== null && val !== undefined && idx < labels.length) {
+          const x = getX(idx).toFixed(1);
+          const y = getY(val).toFixed(1);
+          svgParts.push(`<circle cx="${x}" cy="${y}" r="4" fill="#ffffff" stroke="${st.color}" stroke-width="2.5" />`);
+        }
+      });
+    });
+
+    labels.forEach((lbl, idx) => {
+      const x = getX(idx);
+      const colW = Math.max(xStep, 14);
+      svgParts.push(`<rect x="${(x - colW / 2).toFixed(1)}" y="${padT}" width="${colW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer" data-idx="${idx}" />`);
+    });
+
+    svg.innerHTML = svgParts.join('');
+
+    svg.querySelectorAll('rect[data-idx]').forEach(rect => {
+      const showTip = () => {
+        const idx = parseInt(rect.dataset.idx, 10);
+        const parts = keys.map(k => {
+          const st = DATA.stations[k];
+          const v = (st[seriesType][state.param] || [])[idx];
+          return `<span><strong style="color:#99f6e4">${st.label.split(' ')[0]}:</strong> ${fmt(v, meta.decimals)} ${meta.unit}</span>`;
+        });
+        tooltip.innerHTML = `<strong>${labels[idx]}</strong> &bull; ` + parts.join(' | ');
+      };
+      rect.addEventListener('mouseenter', showTip);
+      rect.addEventListener('click', showTip);
+      rect.addEventListener('touchstart', showTip, { passive: true });
+    });
+  }
+
+  function renderAll() {
+    const meta = PARAM_META[state.param];
+    document.getElementById('period-badge').textContent = `Veri Dönemi: ${DATA.period}`;
+    const firstDate = DATA.dates[0] || '';
+    const lastDate = DATA.dates[DATA.dates.length - 1] || '';
+    document.getElementById('daily-title').textContent = `${meta.name} — Günlük Ortalama Değişimi (${firstDate} – ${lastDate})`;
+    document.getElementById('hourly-title').textContent = `${meta.name} — Saatlik Ortalama Döngü (00:00–23:00)`;
+    document.getElementById('dynamic-insight').innerHTML = buildDynamicInsight(state.param, state.mode);
+
+    renderKPIs();
+    renderLineChart('daily-svg', 'daily-legend', 'daily-tooltip', DATA.dates, 'daily');
+    renderLineChart('hourly-svg', 'hourly-legend', 'hourly-tooltip', DATA.hours, 'hourly');
+  }
+
+  // Interactive Quiz
+  document.querySelectorAll('.quiz-item').forEach(item => {
+    const correctIdx = parseInt(item.dataset.answer, 10);
+    const fb = item.querySelector('.quiz-feedback');
+    item.querySelectorAll('.quiz-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        item.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('correct', 'wrong'));
+        const chosen = parseInt(btn.dataset.idx, 10);
+        if (chosen === correctIdx) {
+          btn.classList.add('correct');
+          fb.style.color = '#15803d';
+          fb.textContent = 'Doğru! Veri setindeki analiz bulgusuyla birebir örtüşüyor.';
+        } else {
+          btn.classList.add('wrong');
+          item.querySelectorAll('.quiz-opt')[correctIdx].classList.add('correct');
+          fb.style.color = '#b91c1c';
+          fb.textContent = 'Yanlış — doğru seçenek yeşil ile işaretlendi.';
+        }
+      });
+    });
+  });
+
+  // Mini Survey Storage
+  document.getElementById('submit-survey').addEventListener('click', () => {
+    const a1 = document.getElementById('q-awareness').value;
+    const a2 = document.getElementById('q-habit').value;
+    const note = document.getElementById('q-note').value.trim();
+    const record = {
+      tarih: new Date().toLocaleString('tr-TR'),
+      farkindalik: a1,
+      aliskanlik: a2,
+      not: note
+    };
+    const prev = JSON.parse(localStorage.getItem('izmir_hava_anket') || '[]');
+    prev.push(record);
+    localStorage.setItem('izmir_hava_anket', JSON.stringify(prev));
+    document.getElementById('survey-result').textContent = `Teşekkürler! Yanıtınız kaydedildi (Bu cihazdaki toplam katılım: ${prev.length}).`;
+  });
+
+  renderAll();
+</script>
+</body>
+</html>
